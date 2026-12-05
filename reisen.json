@@ -25,6 +25,11 @@
     "frei": "auf Anfrage"
   },
   {
+    "titel": "Berggeheimnisse der Schweiz",
+    "termin": "14.06.-19.06.27",
+    "frei": "auf Anfrage"
+  },
+  {
     "titel": "Bregenz",
     "termin": "8.8.-12.8.27",
     "frei": "auf Anfrage"
@@ -42,12 +47,12 @@
   {
     "titel": "Marokko Königsstädte",
     "termin": "2.11.-9.11.27",
-    "frei": 17
+    "frei": 18
   },
   {
     "titel": "Marokko",
     "termin": "2.11.-9.11.27",
-    "frei": 21
+    "frei": 19
   },
   {
     "titel": "China",

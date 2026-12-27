@@ -112,7 +112,7 @@ PDF_LINKS = [
 ]
 
 # Offizielle sächsische Schulferientermine, kalenderjährlich zusammengeführt.
-# Die Anzeige verwendet automatisch das laufende Jahr und das Folgejahr.
+# Die Anzeige verwendet automatisch die Jahre, in denen Reisen stattfinden.
 SAXONY_HOLIDAYS = {
     2026: [
         ("Weihnachtsferien", "01.01.–02.01.2026"),
@@ -409,8 +409,9 @@ def main():
     )
 
     now = berlin_now.strftime("%d.%m.%Y %H:%M")
-    current_year = berlin_now.year
-    holiday_years = [current_year, current_year + 1]
+    # Nur Ferien der Jahre zeigen, in denen auch Reisen stattfinden
+    holiday_years = sorted({int(item["sort_date"][:4]) for item in data}) or [berlin_now.year + 1]
+    holiday_years_text = " + ".join(str(year) for year in holiday_years)
 
     html = f"""<!doctype html>
 <html lang="de">
@@ -579,7 +580,7 @@ body {{
 }}
 .holiday-grid {{
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
     gap: 12px;
 }}
 .holiday-year {{
@@ -727,7 +728,7 @@ body {{
     html += f"""
 <div class="holiday-section">
     <div class="holiday-heading">
-        <h2>Schulferien Sachsen · {current_year} + {current_year + 1}</h2>
+        <h2>Schulferien Sachsen · {holiday_years_text}</h2>
         <a href="{FERIEN_SOURCE_URL}" target="_blank" rel="noopener noreferrer">Offizielle Quelle: Freistaat Sachsen</a>
     </div>
     <div class="holiday-grid">

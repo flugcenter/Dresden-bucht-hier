@@ -49,8 +49,8 @@ COUNTRY_CODE_RULES = [
     (("ungarn", "budapest"), "hu"),
     (("tschechien", "prag", "boehmen", "böhmen"), "cz"),
     (("polen", "breslau", "warschau", "krakau"), "pl"),
-    (("oesterreich", "österreich", "wien", "tirol"), "at"),
-    (("schweiz",), "ch"),
+    (("oesterreich", "österreich", "wien", "tirol", "bregenz"), "at"),
+    (("schweiz", "basel"), "ch"),
     (("niederlande", "holland", "amsterdam"), "nl"),
     (("belgien", "bruessel", "brüssel"), "be"),
     (("irland",), "ie"),
@@ -153,6 +153,12 @@ def parse_date(text):
     try:
         start = text.split("-")[0].strip().rstrip(".")
         parts = [p for p in start.split(".") if p]
+
+        # Kurzform "7.-14.2.27": Der Monat steht nur beim Enddatum
+        if len(parts) == 1 and "-" in text:
+            end_parts = [p for p in text.split("-", 1)[1].split(".") if p.strip()]
+            if len(end_parts) >= 2:
+                parts.append(end_parts[1])
 
         if len(parts) < 2:
             return None

@@ -1,4 +1,5 @@
 import json
+import os
 import hashlib
 import re
 from pathlib import Path
@@ -8,7 +9,8 @@ from zoneinfo import ZoneInfo
 import pandas as pd
 
 
-SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/LINK_ENTFERNT/export?format=csv"
+# Der Tabellen-Link liegt geschuetzt in den GitHub-Einstellungen (Secret SHEET_CSV_URL)
+SHEET_CSV_URL = os.environ.get("SHEET_CSV_URL", "").strip()
 FERIEN_SOURCE_URL = "https://www.schule.sachsen.de/schuljahrestermine-4793.html"
 
 BLOCKED_STATUS_WORDS = ("storniert", "ausgebucht", "abgesagt")
@@ -280,6 +282,9 @@ def country_code_for_title(title):
 
 
 def main():
+    if not SHEET_CSV_URL:
+        raise SystemExit("Secret SHEET_CSV_URL fehlt in den GitHub-Einstellungen.")
+
     raw = pd.read_csv(SHEET_CSV_URL, header=None)
 
     ROW_DEST = 0

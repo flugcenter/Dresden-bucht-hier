@@ -85,6 +85,22 @@ COUNTRY_CODE_RULES = [
     (("neuseeland",), "nz"),
 ]
 
+# PDF-Ausschreibungen auf der Vereinsseite: (Wort im Reisenamen, Startdatum, Datei)
+# Ein Link erscheint nur, wenn Name UND Startdatum passen.
+PDF_BASE_URL = "https://www.dresden-bucht-hier.de/pdf/"
+PDF_LINKS = [
+    ("fjorde", "2027-02-24", "2027_norwegen-fjorde.pdf"),
+    ("portugal", "2027-03-14", "2027_portugal-wandern.pdf"),
+    ("jersey wandern", "2027-04-27", "2027_england-jersey.pdf"),
+    ("menorca", "2027-05-04", "2027_spanien-menorca.pdf"),
+    ("montenegro", "2027-05-10", "2027_montenegro-landschaftliches-juwel.pdf"),
+    ("bregenz", "2027-08-08", "2027_oesterreich-bodensee.pdf"),
+    ("azoren", "2027-08-25", "2027_portugal-azoren.pdf"),
+    ("basel", "2027-09-02", "2027_deutschland-rhein.pdf"),
+    ("koenigsstaedte", "2027-11-02", "2027_marokko-rundreise.pdf"),
+    ("china", "2027-11-13", "2027_china-rundreise.pdf"),
+]
+
 # Offizielle sächsische Schulferientermine, kalenderjährlich zusammengeführt.
 # Die Anzeige verwendet automatisch das laufende Jahr und das Folgejahr.
 SAXONY_HOLIDAYS = {
@@ -281,6 +297,14 @@ def country_code_for_title(title):
     return None
 
 
+def pdf_url_for_trip(title, start_date):
+    normalized = normalize_label(title)
+    for keyword, date, filename in PDF_LINKS:
+        if keyword in normalized and date == start_date:
+            return PDF_BASE_URL + filename
+    return None
+
+
 def main():
     if not SHEET_CSV_URL:
         raise SystemExit("Secret SHEET_CSV_URL fehlt in den GitHub-Einstellungen.")
@@ -470,6 +494,18 @@ body {{
     line-height: 1.2;
     font-weight: 800;
 }}
+.pdf-link {{
+    flex: 0 0 auto;
+    padding: 4px 10px;
+    border: 1px solid #b3261e;
+    border-radius: 6px;
+    color: #b3261e;
+    background: white;
+    font-size: 12px;
+    font-weight: 700;
+    text-decoration: none;
+}}
+.pdf-link:hover {{ background: #b3261e; color: white; }}
 .details {{
     display: flex;
     flex-wrap: wrap;
@@ -640,12 +676,18 @@ body {{
                 code = item["country_code"]
                 flag_html = f'<img class="country-flag" src="https://flagcdn.com/w40/{code}.png" alt="Flagge" loading="lazy">'
 
+            pdf_html = ""
+            pdf_url = pdf_url_for_trip(item["titel"], item["sort_date"])
+            if pdf_url:
+                pdf_html = f'<a class="pdf-link" href="{pdf_url}" target="_blank" rel="noopener noreferrer" aria-label="PDF zur Reise {item["titel"]}">PDF</a>'
+
             html += f"""
 <div class="card" style="--accent:{item['accent']}; --tint:{item['tint']};">
     <div class="card-main">
         <div class="title-row">
             {flag_html}
             <div class="title">{item['titel']}</div>
+            {pdf_html}
         </div>
         <div class="details">
             <span class="detail">📅 {item['termin']}{duration_text}</span>

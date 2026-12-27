@@ -99,6 +99,16 @@ PDF_LINKS = [
     ("basel", "2027-09-02", "2027_deutschland-rhein.pdf"),
     ("koenigsstaedte", "2027-11-02", "2027_marokko-rundreise.pdf"),
     ("china", "2027-11-13", "2027_china-rundreise.pdf"),
+    # Ausschreibungen aus dem Vereinsordner (nur lesbar freigegeben)
+    ("finnland", "2027-02-07", "https://drive.google.com/file/d/19qG26KKOBaOwgmX9DN45kSiuGvbjiBWz/view"),
+    ("pomme", "2027-04-27", "https://drive.google.com/file/d/1GrEirDQGmXQDfJaRAE2-eqFie8PPT-qr/view"),
+    ("nordmazedonien", "2027-05-25", "https://drive.google.com/file/d/1uJZFecHR59Blf-gzmo89e0uFk3RA8wzR/view"),
+    ("schweiz", "2027-06-14", "https://drive.google.com/file/d/1a657LgFQ0SBkEnw5eebTXxRNRRBJfRUq/view"),
+    ("ostkanada", "2027-09-06", "https://drive.google.com/file/d/1uatE7O2oKzyNyM982m_ThIqGTESO3jVk/view"),
+    ("andalusien", "2027-10-11", "https://drive.google.com/file/d/1ToNENc028ksvWhf49ep0Cc4daHtP9kXq/view"),
+    ("marokko", "2027-11-02", "https://drive.google.com/file/d/15GqEr8BaRMz5HFMJxtOSXAcDaipFos3H/view"),
+    # Kopie in diesem Projekt
+    ("normandie", "2027-04-27", "https://flugcenter.github.io/Dresden-bucht-hier/pdf/2027_jersey-hotel-de-normandie.pdf"),
 ]
 
 # Offizielle sächsische Schulferientermine, kalenderjährlich zusammengeführt.
@@ -301,7 +311,7 @@ def pdf_url_for_trip(title, start_date):
     normalized = normalize_label(title)
     for keyword, date, filename in PDF_LINKS:
         if keyword in normalized and date == start_date:
-            return PDF_BASE_URL + filename
+            return filename if filename.startswith("https://") else PDF_BASE_URL + filename
     return None
 
 

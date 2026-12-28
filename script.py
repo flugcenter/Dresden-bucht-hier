@@ -111,6 +111,18 @@ PDF_LINKS = [
     ("normandie", "2027-04-27", "https://flugcenter.github.io/Dresden-bucht-hier/pdf/2027_jersey-hotel-de-normandie.pdf"),
 ]
 
+# Reisen, die nicht angezeigt werden, obwohl der Vermerk in der Buchungstabelle fehlt:
+# (Wort im Reisenamen, Startdatum)
+HIDDEN_TRIPS = [
+    ("finnland", "2027-02-07"),   # ausgebucht (Vereinsuebersicht 2027, Hinweis vom 28.12.2026)
+    ("norwegen", "2027-02-24"),   # von Vianova abgesagt (Hinweis vom 28.12.2026)
+]
+
+# Zusatzangaben: (Wort im Reisenamen, Startdatum, Mindestteilnehmer, Link zum Veranstalter)
+TRIP_EXTRAS = [
+    ("schweiz", "2027-06-14", 30, "https://www.reise-wuensche.de/katalog/Reiseangebote/Themenreise_%E2%80%93_Berggeheimnisse_der_Schweiz:_Als_die_Felsen_zur_Festung_wurden/"),
+]
+
 # Offizielle sächsische Schulferientermine, kalenderjährlich zusammengeführt.
 # Die Anzeige verwendet automatisch die Jahre, in denen Reisen stattfinden.
 SAXONY_HOLIDAYS = {
@@ -315,6 +327,19 @@ def pdf_url_for_trip(title, start_date):
     return None
 
 
+def is_hidden_trip(title, start_date):
+    normalized = normalize_label(title)
+    return any(word in normalized and date == start_date for word, date in HIDDEN_TRIPS)
+
+
+def extras_for_trip(title, start_date):
+    normalized = normalize_label(title)
+    for word, date, minimum, url in TRIP_EXTRAS:
+        if word in normalized and date == start_date:
+            return minimum, url
+    return None, None
+
+
 def main():
     if not SHEET_CSV_URL:
         raise SystemExit("Secret SHEET_CSV_URL fehlt in den GitHub-Einstellungen.")
@@ -356,6 +381,9 @@ def main():
             continue
 
         if start.date() <= cutoff:
+            continue
+
+        if is_hidden_trip(title, start.strftime("%Y-%m-%d")):
             continue
 
         booked = to_int(raw.iat[row_booked, col])
@@ -692,6 +720,13 @@ body {{
             if pdf_url:
                 pdf_html = f'<a class="pdf-link" href="{pdf_url}" target="_blank" rel="noopener noreferrer" aria-label="PDF zur Reise {item["titel"]}">PDF</a>'
 
+            extra_html = ""
+            extra_min, extra_url = extras_for_trip(item["titel"], item["sort_date"])
+            if extra_min:
+                extra_html += f'<span class="detail"><strong>Mindestteilnehmer:</strong> {extra_min}</span>'
+            if extra_url:
+                pdf_html += f'<a class="pdf-link" href="{extra_url}" target="_blank" rel="noopener noreferrer" aria-label="Veranstalterseite zur Reise {item["titel"]}">Veranstalter</a>'
+
             html += f"""
 <div class="card" style="--accent:{item['accent']}; --tint:{item['tint']};">
     <div class="card-main">
@@ -703,6 +738,7 @@ body {{
         <div class="details">
             <span class="detail">📅 {item['termin']}{duration_text}</span>
             <span class="detail"><strong>Reisebüro:</strong> {item['reisebuero']}</span>
+            {extra_html}
         </div>
     </div>
     <div class="booking-box">

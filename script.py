@@ -2,6 +2,8 @@ import json
 import os
 import hashlib
 import re
+import urllib.request
+from io import StringIO
 from pathlib import Path
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
@@ -340,11 +342,50 @@ def extras_for_trip(title, start_date):
     return None, None
 
 
+def fetch_text(url):
+    request = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+    with urllib.request.urlopen(request, timeout=60) as response:
+        return response.read().decode("utf-8", errors="replace")
+
+
+def parse_trip_sheet(text):
+    """Gibt die Tabelle zurueck, wenn das Blatt die Reisedaten enthaelt, sonst None."""
+    try:
+        raw = pd.read_csv(StringIO(text), header=None)
+    except (pd.errors.EmptyDataError, pd.errors.ParserError):
+        return None
+    if raw.shape[0] < 4 or raw.shape[1] < 2:
+        return None
+    if normalize_label(raw.iat[0, 0]) == "reiseziel" or find_row(raw, ["gebuchte teilnehmer"]) is not None:
+        return raw
+    return None
+
+
+def load_trip_sheet():
+    """Liest das Blatt aus dem Link. Ist es leer oder falsch, werden alle Blaetter durchsucht."""
+    raw = parse_trip_sheet(fetch_text(SHEET_CSV_URL))
+    if raw is not None:
+        return raw
+
+    match = re.search(r"/spreadsheets/d/(?!e/)([\w-]+)", SHEET_CSV_URL)
+    if match:
+        print("Das verlinkte Blatt enthaelt keine Reisedaten, suche in den anderen Blaettern.")
+        base = f"https://docs.google.com/spreadsheets/d/{match.group(1)}"
+        overview = fetch_text(f"{base}/htmlview")
+        for gid in dict.fromkeys(re.findall(r"gid[\"'=:\s]+(\d+)", overview)):
+            raw = parse_trip_sheet(fetch_text(f"{base}/export?format=csv&gid={gid}"))
+            if raw is not None:
+                print(f"Reisedaten im Blatt mit der Kennung {gid} gefunden.")
+                return raw
+
+    raise SystemExit("In der Tabelle wurde kein Blatt mit Reisedaten gefunden. Die Seite bleibt unveraendert.")
+
+
 def main():
     if not SHEET_CSV_URL:
         raise SystemExit("Secret SHEET_CSV_URL fehlt in den GitHub-Einstellungen.")
 
-    raw = pd.read_csv(SHEET_CSV_URL, header=None)
+    raw = load_trip_sheet()
 
     ROW_DEST = 0
     ROW_DATE = 1
